@@ -1,0 +1,15 @@
+{
+  "name": "skill-shelf-guard",
+  "description": "Skill shelf linter by Anton Dziatkovskii, packaged as a Claude Code plugin.",
+  "owner": {
+    "name": "Anton Dziatkovskii",
+    "url": "https://github.com/tonydzi"
+  },
+  "plugins": [
+    {
+      "name": "skill-shelf-guard",
+      "source": "./",
+      "description": "Lint a folder of agent skills: frontmatter, collisions, conflict copies, secrets, rename stubs."
+    }
+  ]
+}

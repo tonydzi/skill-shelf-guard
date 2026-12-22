@@ -1,0 +1,39 @@
+{
+  "name": "skill-shelf-guard",
+  "version": "0.1.0",
+  "description": "Deterministic, zero-LLM linter for folders of agent skills (SKILL.md): broken frontmatter, duplicate YAML keys, name collisions and shadowing, sync-conflict copies, secret literals, rename stubs. Python stdlib only, no network.",
+  "author": {
+    "name": "Anton Dziatkovskii",
+    "url": "https://github.com/tonydzi"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/tonydzi/skill-shelf-guard",
+  "homepage": "https://github.com/tonydzi/skill-shelf-guard",
+  "keywords": [
+    "agent-skills",
+    "skill-md",
+    "linter",
+    "claude-code",
+    "codex",
+    "frontmatter",
+    "yaml",
+    "hooks"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Skill Shelf Guard",
+    "shortDescription": "Lint a folder of agent skills",
+    "longDescription": "Deterministic, zero-LLM linter for folders of agent skills (SKILL.md): broken frontmatter, duplicate YAML keys, name collisions and shadowing, sync-conflict copies, secret literals, rename stubs. Python stdlib only, no network.",
+    "developerName": "Anton Dziatkovskii",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read"
+    ],
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png",
+    "defaultPrompt": [
+      "Lint my skills folder and tell me which skills an agent would ignore or mis-load."
+    ],
+    "websiteURL": "https://github.com/tonydzi/skill-shelf-guard"
+  }
+}
