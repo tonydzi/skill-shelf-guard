@@ -80,6 +80,7 @@ RULES = {
     "name.invalid": "folder name is not a lowercase slug of at most 64 characters",
     "collision.duplicate": "two different skill folders resolve to the same skill name",
     "collision.shadow": "`<prefix>x` and `x` both exist, one hides the other",
+    "root.unreadable": "a skill folder cannot be listed, so its skills were not checked",
     "conflict.copy": "a file-sync conflict copy or `.orig` file sits in the shelf",
     "secret.literal": "a line looks like an API key, token or private key",
     "rename.registry-invalid": "`_renames.json` is not a JSON object with a `renames` mapping",
@@ -520,6 +521,7 @@ def inspect_skill_header(skill, yaml_mod, min_description, max_description):
     fm_lines, missing = extract_frontmatter(text)
     if fm_lines is None:
         return [(missing[0], missing[1], 1)], skill.name
+    # A header that failed to parse stops here: field rules on broken data would only add noise.
     data, problems = parse_frontmatter(fm_lines, yaml_mod)
     if data is None or problems:
         declared = data.get("name") if isinstance(data, dict) else None
@@ -704,6 +706,7 @@ def check_renames(roots):
                                          root, root / RENAMES_FILE))
             continue
         for old, new in sorted(renames.items()):
+            # Missing target wins over the stub rule: with no new skill there is nothing to point at.
             if not (root / new / "SKILL.md").is_file():
                 findings.append(make_finding(
                     "rename.missing-target",
@@ -733,6 +736,7 @@ def check_collisions(skills, declared=None, registries=None, shadow_prefix=DEFAU
     yaml_mod = load_yaml_module()
     findings = []
 
+    # Group by resolved name, keyed by real path, so a symlink to the same folder is not a duplicate.
     by_name = {}
     for skill in skills:
         entry = by_name.setdefault(declared.get(skill.real, skill.name), {})
@@ -862,16 +866,27 @@ def run_checks(roots, min_description=DEFAULT_MIN_DESCRIPTION, max_description=D
     """
     roots = dedupe_roots(roots)
     skills = []
+    unreadable = []
     for root in roots:
+        # A root that cannot be listed must not look like a clean empty shelf. updated: 2026-12-22
+        try:
+            os.listdir(str(root))
+        except OSError as exc:
+            unreadable.append(make_finding(
+                "root.unreadable",
+                "cannot list the folder (%s): its skills were NOT checked" % (exc.strerror or exc),
+                root, root))
         skills.extend(discover_skills(root))
 
     findings, declared = check_frontmatter(skills, min_description, max_description,
                                            use_cache=hook, cache_path=cache_path)
+    findings += unreadable
     findings += check_names(skills)
     rename_findings, registries = check_renames(roots)
     findings += rename_findings
     findings += check_collisions(skills, declared, registries, shadow_prefix)
     findings += check_conflicts(roots)
+    # The secret scan reads every file of every skill, so hook mode and an explicit ignore skip it.
     if not hook and not is_ignored("secret.literal", ignore):
         findings += check_secrets(skills)
 
@@ -901,6 +916,7 @@ def format_text(report):
             current_root = finding["root"]
             lines.append("root %s" % current_root)
         where = finding["path"] or current_root
+        # relpath raises ValueError across Windows drives; the absolute path is kept in that case.
         try:
             where = os.path.relpath(where, current_root)
         except ValueError:
