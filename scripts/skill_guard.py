@@ -32,7 +32,7 @@ import re
 import sys
 from pathlib import Path
 
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 
 # Defaults for the description length gate. 1024 is the upper bound of the open Agent Skills
 # format; 20 is our own floor: a shorter description cannot tell an agent when to use the skill.
@@ -47,7 +47,7 @@ DEFAULT_SHADOW_PREFIX = "local-"
 STUB_MAX_BODY_CHARS = 400
 RENAMES_FILE = "_renames.json"
 # File names that file-sync tools and merge tools leave behind (matched case-insensitively).
-CONFLICT_PATTERNS = ("*.sync-conflict-*", "*(conflicted copy*", "*.orig")
+CONFLICT_PATTERNS = ("*.sync-conflict-*", "*(*conflicted copy*", "*.orig")
 # Folders never descended into by the conflict and secret scans.
 PRUNE_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv"}
 # Secret scan skips files larger than this (bytes): they are assets, not instructions.
@@ -311,6 +311,23 @@ def _parse_double_quoted(body, lineno, problems):
     return "".join(out)
 
 
+def _text_after_flow(text):
+    """True when text follows the bracket that closes a flow value, as in `[file] [mode]`.
+
+    Strict YAML rejects such a line. Quoted parts are dropped first, so brackets inside them do not
+    count; a trailing ` # comment` is allowed. Input: the value with balanced brackets.
+    updated: 2026-12-22
+    """
+    bare = re.sub(r"\"[^\"]*\"|'[^']*'", "", text)
+    depth = 0
+    for pos, char in enumerate(bare):
+        depth += (char in "[{") - (char in "]}")
+        if depth == 0:
+            tail = bare[pos + 1:]
+            return bool(tail.strip()) and not re.match(r"\s+#", tail)
+    return False
+
+
 def _find_closing_quote(text, quote):
     """Index of the closing quote in `text` (which starts right after the opening one), or -1.
 
@@ -417,6 +434,12 @@ def fallback_parse(fm_lines):
             parsed = joiner.join(text.strip() for _, text in block if text.strip())
         elif not value or value.startswith("#"):
             parsed = None  # empty value or a nested mapping that follows on deeper lines
+            more, after = take_deeper(idx, indent)
+            texts = [text.strip() for _, text in more if text.strip() and not text.strip().startswith("#")]
+            # `Use this skill: ...` there is a nested mapping for YAML, so text with a colon stays unread.
+            if texts and not any(FM_UNQUOTED_COLON_RE.search(t) for t in texts) and not re.match(r"-(\s|$)|[\[{|>&*!\"']", texts[0]):
+                # Plain text that starts on the next line: `description:` and the sentence below it.
+                parsed, idx = " ".join(texts), after
         elif value[0] in ('"', "'"):
             quote = value[0]
             text = value[1:]
@@ -446,6 +469,10 @@ def fallback_parse(fm_lines):
             if (whole.count("[") + whole.count("{")) != (whole.count("]") + whole.count("}")):
                 problems.append(("frontmatter.invalid-yaml",
                                  "unclosed bracket in '%s' (line %d)" % (key, lineno), lineno))
+            elif _text_after_flow(whole):
+                problems.append(("frontmatter.invalid-yaml",
+                                 "text after the closing bracket in '%s' (line %d): quote the value"
+                                 % (key, lineno), lineno))
             parsed = []
         else:
             # Plain scalar, possibly continued on deeper-indented lines.

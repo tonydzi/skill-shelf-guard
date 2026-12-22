@@ -1,6 +1,6 @@
 {
   "name": "skill-shelf-guard",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Deterministic, zero-LLM linter for folders of agent skills (SKILL.md): broken frontmatter, duplicate YAML keys, name collisions and shadowing, sync-conflict copies, secret literals, rename stubs. Python stdlib only, no network.",
   "contextFileName": "skills/skill-shelf-guard/SKILL.md"
 }

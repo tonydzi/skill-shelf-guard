@@ -53,7 +53,7 @@ A single skill folder works too: `python3 scripts/skill_guard.py skills/good`.
 | `name.invalid` | Folder name is not a lowercase slug (`[a-z0-9-]`, at most 64 characters) | Names with capitals, spaces or underscores are not portable between agents |
 | `collision.duplicate` | Two different folders resolve to the same skill name (same folder name in two roots, or a header that declares another folder's name) | Only one of them is loaded, and you do not choose which |
 | `collision.shadow` | `local-x` and `x` both exist (prefix configurable) | A local override and the shared skill answer to the same intent with different text |
-| `conflict.copy` | A file-sync conflict copy or merge leftover: `*.sync-conflict-*`, `*(conflicted copy*`, `*.orig` | Two versions of the instructions sit side by side; tools that read "all files of the skill" glue them |
+| `conflict.copy` | A file-sync conflict copy or merge leftover: `*.sync-conflict-*`, `*(*conflicted copy*`, `*.orig` | Two versions of the instructions sit side by side; tools that read "all files of the skill" glue them |
 | `secret.literal` | A line looks like an API key, token or private key block | Skills are shared and published; a pasted key travels with them |
 | `rename.registry-invalid`, `rename.missing-target`, `rename.stub-refilled` | The rename registry is broken, points to a missing skill, or an old name became a full skill again | Two copies of one skill drift apart |
 
